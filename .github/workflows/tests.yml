@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Check Python syntax
+        run: python -m py_compile stepcode-credit-monitor.py tests/test_stepcode_credit_monitor.py
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = @('notify.ps1', 'run-watch.ps1', 'install-watch.ps1', 'uninstall-watch.ps1')
+          foreach ($file in $files) {
+            $null = [scriptblock]::Create((Get-Content -Raw -LiteralPath $file))
+          }
+          Write-Output 'PowerShell syntax OK'
